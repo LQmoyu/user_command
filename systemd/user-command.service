@@ -1,0 +1,27 @@
+[Unit]
+Description=ROS2 user_command autostart
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=robot
+WorkingDirectory=/home/robot/d1_ws
+EnvironmentFile=-/etc/default/user-command
+ExecStartPre=/bin/bash -lc 'for i in {1..30}; do ip -4 addr show eth0 | grep -q "inet 192.168.19." && exit 0; sleep 1; done; exit 1'
+ExecStart=/bin/bash -lc 'set -e; \
+source /opt/ros/humble/setup.bash; \
+source /home/robot/d1_ws/install/setup.bash; \
+export ROS_DOMAIN_ID=42; \
+export ROS_LOCALHOST_ONLY=1; \
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp; \
+exec ros2 run user_command user_command_node --ros-args \
+  --params-file $(ros2 pkg prefix user_command)/share/user_command/config/param.yaml \
+  -r __ns:=/d15020000'
+Restart=always
+RestartSec=2
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
